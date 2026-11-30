@@ -64,7 +64,13 @@ struct ControllerSwipeTracker {
                 }
             }
             point = start
-            return ControllerSwipeContact(point: start, start: start)
+            // Move a burst on the first sample so a quick stick flick reads as a
+            // visible swipe instead of a bare tap that produces no camera turn.
+            let impulse = start + delta * 12
+            let first = SIMD2<Float>(min(innerHigh.x, max(innerLow.x, impulse.x)),
+                                     min(innerHigh.y, max(innerLow.y, impulse.y)))
+            point = first
+            return ControllerSwipeContact(point: first, start: start)
         }
         let proposed = previous + delta
         let next = SIMD2<Float>(min(innerHigh.x, max(innerLow.x, proposed.x)),

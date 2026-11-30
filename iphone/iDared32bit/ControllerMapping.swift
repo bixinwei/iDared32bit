@@ -237,8 +237,8 @@ private final class MappingSession {
         ScreenProfile(enabled: true, deadzone: 0.15, bindings: [
             ScreenBinding(control: 15, x: 0.18, y: 0.75, radius: 0.14),
             ScreenBinding(control: 16, x: 0.72, y: 0.5, radius: 0.3, swipe: ScreenSwipe()),
-            ScreenBinding(control: 7, x: 0.7, y: 0.5, cursorClick: true)
-        ], cursor: ScreenCursor(enabled: false))
+            ScreenBinding(control: 7, x: 0.7, y: 0.5)
+        ], cursor: nil)
     }
 
     static func upgradedCamera(_ input: ScreenProfile) -> ScreenProfile {
@@ -429,47 +429,13 @@ private final class MappingSession {
         }
         let viewport = canvas.viewport
         let shorter = Float(min(viewport.width, viewport.height))
-        let cameraBinding = profile.bindings.first { $0.control == 16 && $0.swipe != nil }
-        let temporaryCursor = cameraBinding?.swipe?.cursorWithL1 == true && buttons[4] >= 0.25
-            && !profile.bindings.contains { $0.control == 4 }
-        let cursorActive = profile.cursor?.enabled == true || temporaryCursor
-        if runtimeCursorVisible != cursorActive {
-            runtimeCursorVisible = cursorActive
-            controller?.updateModeLabel()
-            canvas.setNeedsDisplay()
-        }
-        if cursorActive {
-            let (x, y) = sticks[1]
-            let magnitude = hypotf(x, y)
-            if magnitude > profile.deadzone {
-                let speed = (min(1, magnitude) - profile.deadzone) / (1 - profile.deadzone)
-                    * (profile.cursor?.speed ?? 0.8) * shorter * dt
-                cursorPoint.x = min(1, max(0, cursorPoint.x + CGFloat(x / magnitude * speed / Float(viewport.width))))
-                cursorPoint.y = min(1, max(0, cursorPoint.y + CGFloat(y / magnitude * speed / Float(viewport.height))))
-                canvas.setNeedsDisplay()
-            }
-        }
         var result: [[Float]] = []
         for (mappingID, binding) in profile.bindings.enumerated() {
             if binding.control < 15 {
-                if binding.control == 4 && temporaryCursor { continue }
                 if buttons[binding.control] >= 0.25 {
-                    if binding.cursorClick == true {
-                        guard cursorActive || cameraBinding != nil else { continue }
-                        let x = cursorActive ? Float(cursorPoint.x) : cameraBinding!.x
-                        let y = cursorActive ? Float(cursorPoint.y) : cameraBinding!.y
-                        result.append([Float(mappingID), x, y, x, y])
-                        cursorHeld = true
-                        canvas.setNeedsDisplay()
-                    } else {
-                        result.append([Float(mappingID), binding.x, binding.y, binding.x, binding.y])
-                    }
+                    result.append([Float(mappingID), binding.x, binding.y, binding.x, binding.y])
                 }
             } else {
-                if binding.control == 16 && cursorActive {
-                    swipeTrackers.removeValue(forKey: mappingID)
-                    continue
-                }
                 let (x, y) = sticks[binding.control - 15]
                 let magnitude = hypotf(x, y)
                 guard magnitude > profile.deadzone else {
