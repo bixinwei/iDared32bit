@@ -54,6 +54,25 @@ private let shortControlNames = [
     "←", "↑", "→", "↓", "左摇杆", "右摇杆", "十字键"
 ]
 
+/// FlyDigi-style gamepad button icon from FZKeymappingHelper.bundle.
+private func flydigiIcon(_ control: Int) -> UIImage? {
+    let names: [Int: String] = [
+        0: "flymapping_gp_front_a", 1: "flymapping_gp_front_b",
+        2: "flymapping_gp_front_x", 3: "flymapping_gp_front_y",
+        4: "flymapping_gp_front_lb", 5: "flymapping_gp_front_rb",
+        6: "flymapping_gp_front_lt", 7: "flymapping_gp_front_rt",
+        8: "flymapping_gp_front_l3_normal", 9: "flymapping_gp_front_r3_normal",
+        10: "menu_gamepad",
+        11: "flymapping_gp_front_left", 12: "flymapping_gp_front_up",
+        13: "flymapping_gp_front_right", 14: "flymapping_gp_front_down",
+        15: "flymapping_gp_front_leftstick", 16: "flymapping_gp_front_rightstick",
+    ]
+    guard let name = names[control],
+          let path = Bundle.main.path(forResource: name, ofType: "png",
+                                      inDirectory: "FZKeymappingHelper.bundle") else { return nil }
+    return UIImage(contentsOfFile: path)
+}
+
 private enum ScreenMapper {
     // Called only on SDL's main thread, except stop() which hops to that thread.
     nonisolated(unsafe) static var session: MappingSession?
@@ -603,10 +622,14 @@ private final class MappingViewController: UIViewController {
         panel.addSubview(stickControls)
         stickControls.addTarget(self, action: #selector(selectStick), for: .valueChanged)
         for index in [0, 1, 2, 3, 4, 6, 5, 7] {
-            let name = shortControlNames[index]
             let button = UIButton(type: .system)
             button.tag = index
-            configure(button, name, action: #selector(selectControl(_:)))
+            configure(button, shortControlNames[index], action: #selector(selectControl(_:)))
+            if let icon = flydigiIcon(index) {
+                button.setImage(icon, for: .normal)
+                button.setTitle("", for: .normal)
+                button.tintColor = .white
+            }
             button.contentEdgeInsets = UIEdgeInsets(top: 5, left: 9, bottom: 5, right: 9)
             button.layer.cornerRadius = 18
             button.layer.borderWidth = 1
@@ -657,6 +680,18 @@ private final class MappingViewController: UIViewController {
         actions.tag = 100
         panel.addSubview(actions)
         view.bringSubviewToFront(open)
+        // Only expose the settings FlyDigi has: button placement, stick range,
+        // dead zone and vertical inversion. Hide our extra cursor/aim modes.
+        targetMode.isHidden = true
+        stickMode.isHidden = true
+        cursorEnabled.isHidden = true
+        cursorLabel.isHidden = true
+        cursorSpeed.isHidden = true
+        cursorSpeedLabel.isHidden = true
+        cursorModifier.isHidden = true
+        cursorModifierLabel.isHidden = true
+        responseMode.isHidden = true
+        responseLabel.isHidden = true
         refresh()
     }
 
@@ -808,8 +843,8 @@ private final class MappingViewController: UIViewController {
         let binding = session.selectedMapping
         let isSwipe = binding?.swipe != nil
         updateModeLabel()
-        targetMode.isHidden = session.selected >= 15
-        stickMode.isHidden = session.selected < 15
+        targetMode.isHidden = true
+        stickMode.isHidden = true
         stickMode.setEnabled(session.selected == 16, forSegmentAt: 2)
         stickMode.selectedSegmentIndex = session.selected == 16 && session.profile.cursor?.enabled == true
             ? 2 : (isSwipe ? 1 : 0)
