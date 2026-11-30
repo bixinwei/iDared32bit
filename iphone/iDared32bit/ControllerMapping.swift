@@ -1063,16 +1063,29 @@ private final class MappingCanvas: UIView {
                 context.strokeEllipse(in: CGRect(x: point.x - radius, y: point.y - radius,
                                                 width: radius * 2, height: radius * 2))
             }
-            let marker = CGRect(x: point.x - 22, y: point.y - 18, width: 44, height: 36)
-            context.setFillColor(color.withAlphaComponent(0.8).cgColor)
-            context.fillEllipse(in: marker)
-            let label = "\(shortControlNames[binding.control])·\(index + 1)" as NSString
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.boldSystemFont(ofSize: 11), .foregroundColor: UIColor.black
-            ]
-            let size = label.size(withAttributes: attributes)
-            label.draw(at: CGPoint(x: point.x - size.width / 2, y: point.y - size.height / 2),
-                       withAttributes: attributes)
+            // Draw the FlyDigi gamepad icon at the mapped position.
+            if let icon = flydigiIcon(binding.control) {
+                let size: CGFloat = 40
+                let iconRect = CGRect(x: point.x - size / 2, y: point.y - size / 2,
+                                      width: size, height: size)
+                icon.draw(in: iconRect)
+                if selected {
+                    context.setStrokeColor(UIColor.systemYellow.cgColor)
+                    context.setLineWidth(2)
+                    context.strokeEllipse(in: iconRect.insetBy(dx: -3, dy: -3))
+                }
+            } else {
+                let marker = CGRect(x: point.x - 22, y: point.y - 18, width: 44, height: 36)
+                context.setFillColor(color.withAlphaComponent(0.8).cgColor)
+                context.fillEllipse(in: marker)
+                let label = "\(shortControlNames[binding.control])·\(index + 1)" as NSString
+                let attributes: [NSAttributedString.Key: Any] = [
+                    .font: UIFont.boldSystemFont(ofSize: 11), .foregroundColor: UIColor.black
+                ]
+                let size = label.size(withAttributes: attributes)
+                label.draw(at: CGPoint(x: point.x - size.width / 2, y: point.y - size.height / 2),
+                           withAttributes: attributes)
+            }
         }
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
