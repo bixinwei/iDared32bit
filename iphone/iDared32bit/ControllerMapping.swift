@@ -394,9 +394,11 @@ private final class MappingSession {
         if UserDefaults.standard.object(forKey: "MFiMappingEnabled") as? Bool == false {
             return []
         }
-        let now = ProcessInfo.processInfo.systemUptime
-        let dt = Float(min(0.05, max(0, now - lastSampleTime)))
-        lastSampleTime = now
+        // Fixed timestep. The Rust side already throttles polling to one sample
+        // per guest delivery (60 Hz); using real elapsed time would make the
+        // first sample of a session (after a long gap since the session was
+        // created) produce an oversized delta and a jarring first jump.
+        let dt: Float = 1.0 / 60.0
         if cursorHeld { cursorHeld = false; controller?.canvas.setNeedsDisplay() }
         let connected = GCController.controllers().first { $0.extendedGamepad != nil }
         let identity = connected.map { ObjectIdentifier($0) }
