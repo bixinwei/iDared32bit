@@ -72,7 +72,10 @@ jobs:
           xcodebuild -version
           cmake --version
       - name: Install Boost (Dynarmic dependency)
-        run: brew install boost
+        run: |
+          brew install boost
+          echo "BOOST_ROOT=$(brew --prefix boost)" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix boost)" >> "$GITHUB_ENV"
       - name: Build Rust emulator core
         run: |
           set -o pipefail
