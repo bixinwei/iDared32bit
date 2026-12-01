@@ -2,6 +2,9 @@
 	path = vendor/stb
 	url = https://github.com/nothings/stb.git
 	branch = dev
+[submodule "dynarmic"]
+	path = vendor/dynarmic
+	url = https://github.com/touchHLE/dynarmic.git
 [submodule "vendor/SDL"]
 	path = vendor/SDL
 	url = https://github.com/iDared32bit-emu/SDL.git
