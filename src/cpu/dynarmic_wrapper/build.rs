@@ -54,6 +54,11 @@ fn main() {
     // (or whether the target platform was detected correctly…)
     if boost_path.is_dir() {
         build.define("Boost_INCLUDE_DIR", boost_path);
+    } else if let Ok(boost_root) = env::var("BOOST_ROOT") {
+        // CI installs Boost via the package manager (e.g. brew). When
+        // cross-compiling, FindBoost won't search the host's include paths, so
+        // point it at BOOST_ROOT explicitly.
+        build.define("Boost_INCLUDE_DIR", Path::new(&boost_root).join("include"));
     }
     // Prevent CMake from using macOS-only linker commands when cross-compiling
     // for Android.
