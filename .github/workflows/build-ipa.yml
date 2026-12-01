@@ -116,6 +116,8 @@ jobs:
           lipo "$app/$executable" -verify_arch arm64
           unzip -o iosdeps/fz_icons.zip -d "$app"
           test -d "$app/FZKeymappingHelper.bundle"
+          unzip -o iosdeps/h5gg.zip -d "$app"
+          test -s "$app/H5GG.dylib"
           mkdir -p build/package/Payload
           cp -a "$app" build/package/Payload/
           cd build/package

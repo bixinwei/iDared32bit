@@ -40,7 +40,6 @@ mod frameworks;
 mod fs;
 mod gdb;
 mod gles;
-mod idared_cheat;
 mod image;
 mod libc;
 mod licenses;
