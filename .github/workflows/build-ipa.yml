@@ -78,6 +78,8 @@ jobs:
           set -o pipefail
           export SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
           export IPHONEOS_DEPLOYMENT_TARGET=16.0
+          export BOOST_ROOT="$(brew --prefix boost)"
+          export CMAKE_PREFIX_PATH="$(brew --prefix boost)"
           cargo build --release --lib --target aarch64-apple-ios 2>&1 | tee build.log
           mkdir -p build/DerivedData/Build/Products/Release-iphoneos
           cp target/aarch64-apple-ios/release/libtouchHLE.a \
