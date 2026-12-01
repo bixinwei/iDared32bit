@@ -210,6 +210,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
         }
     }
 
+    crate::idared_cheat::apply(env);
     let next_due = ui_accelerometer::handle_accelerometer(env);
     #[cfg(target_os = "ios")]
     {
