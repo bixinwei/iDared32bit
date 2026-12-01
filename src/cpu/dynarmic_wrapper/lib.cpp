@@ -26,6 +26,10 @@ bool touchHLE_cpu_write_u8(touchHLE_Mem *mem, VAddr addr, std::uint8_t value);
 bool touchHLE_cpu_write_u16(touchHLE_Mem *mem, VAddr addr, std::uint16_t value);
 bool touchHLE_cpu_write_u32(touchHLE_Mem *mem, VAddr addr, std::uint32_t value);
 bool touchHLE_cpu_write_u64(touchHLE_Mem *mem, VAddr addr, std::uint64_t value);
+/* Reports an instruction Dynarmic could not JIT (so it needs interpreting
+ * instead) to the touchHLE log before the process aborts. */
+void touchHLE_cpu_report_interpreter_fallback(VAddr pc, std::uint32_t opcode,
+                                              size_t num_instructions);
 struct touchHLE_DynarmicContext {
   std::array<std::uint32_t, 16> regs;
   std::array<std::uint32_t, 64> extregs;
@@ -138,8 +142,10 @@ private:
     abort();
   }
 
-  void InterpreterFallback(std::uint32_t, size_t) override {
-    abort(); // TODO
+  void InterpreterFallback(std::uint32_t pc, size_t num_instructions) override {
+    const std::uint32_t opcode = MemoryReadCode(pc).value_or(0);
+    touchHLE_cpu_report_interpreter_fallback(pc, opcode, num_instructions);
+    abort(); // TODO: fall back to an interpreter instead of aborting
   }
   void CallSVC(std::uint32_t svc) override {
     halting_svc = svc;
@@ -178,10 +184,15 @@ public:
   CallbackOrAccessOneWord CompileSendOneWord(bool two, unsigned opc1,
                                              CoprocReg CRn, CoprocReg CRm,
                                              unsigned opc2) override {
-    // Corresponds to `coproc_moveto_Data_Memory_Barrier(0)` according
-    // to the Ghidra or `mcr p15,0x0,lr,cr7,cr10,0x5` in the assembly
-    if (!two && CRn == CoprocReg::C7 && opc1 == 0 && CRm == CoprocReg::C10 &&
-        opc2 == 5) {
+    (void)opc1; (void)CRn; (void)CRm; (void)opc2;
+    // ARMv6 has no ISB/DSB/DMB instructions: barriers are MCRs to CP15, and
+    // libstdc++ uses them for its atomics, so a guest reaches this within
+    // moments of starting. Match the earlier mGBA core: every single-word
+    // MCR/MRC succeeds — reads return the backing word (zero unless written,
+    // which covers the TPIDRURW/TPIDRURO TLS registers and the barrier
+    // encodings), writes are stored and effectively ignored. Two-word
+    // (MCRR/MRRC) transfers stay undefined, as before.
+    if (!two) {
       // just return the address to be used as storage
       return &addr;
     }

@@ -92,6 +92,24 @@ extern "C" fn touchHLE_cpu_write_u64(mem: *mut touchHLE_Mem, addr: VAddr, value:
     touchHLE_cpu_write_impl(mem, addr, value)
 }
 
+/// Report an instruction that Dynarmic could not JIT and therefore needs
+/// interpreting (not currently implemented), so lib.cpp logs the offending
+/// PC and opcode here before aborting. This is the one CPU failure that
+/// would otherwise be silent.
+#[no_mangle]
+extern "C" fn touchHLE_cpu_report_interpreter_fallback(
+    pc: VAddr,
+    opcode: u32,
+    num_instructions: usize,
+) {
+    echo!(
+        "CPU: unsupported instruction (Dynarmic interpreter fallback) at pc=0x{:08x} opcode=0x{:08x} ({} instruction(s) need interpreting)",
+        pc,
+        opcode,
+        num_instructions
+    );
+}
+
 pub struct Cpu {
     dynarmic_wrapper: *mut touchHLE_DynarmicWrapper,
     /// Copy of the direct memory access pointer used to check it has not
